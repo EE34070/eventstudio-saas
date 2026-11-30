@@ -79,7 +79,8 @@ async def test_weekly_recurrence_generates_and_detaches(client, as_user, platfor
     tpl = (await client.post("/api/work-templates", headers=as_user("alice"), json={
         "title": "Rangement entrepôt", "type": "rangement", "estimated_minutes": 120, "checklist": [{"label": "Balayer"}]})).json()
     rec = (await client.post("/api/work-recurrences", headers=as_user("alice"), json={
-        "template_id": tpl["id"], "freq": "weekly", "weekdays": [0], "start_time": "08:00", "end_time": "10:00",
+        # Jour différent d'aujourd'hui : exactement 8 occurrences sur l'horizon de 56 jours, quel que soit le jour du test
+        "template_id": tpl["id"], "freq": "weekly", "weekdays": [(date.today().weekday() + 1) % 7], "start_time": "08:00", "end_time": "10:00",
         "start": date.today().isoformat()})).json()
     assert rec["generated"] == 8
     rows = (await client.get("/api/work-orders?status=planifie", headers=as_user("alice"))).json()["orders"]
