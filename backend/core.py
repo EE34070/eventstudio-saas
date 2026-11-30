@@ -100,7 +100,7 @@ STAFF_2FA = os.environ.get("STAFF_2FA_REQUIRED", "false").strip().lower() == "tr
 ENV = "live" if os.environ.get("CLERK_PUBLISHABLE_KEY", "").startswith("pk_live_") else "preview"
 IN_ENV = {"env": {"$in": [ENV, None]}}
 DEMO_SLUG = "exclusivity-events"
-MODULE_IDS = ["dj", "son_lumiere", "photobooth", "photographe", "wedding_planner", "agence", "loueur_materiel"]
+MODULE_IDS = ["dj", "son_lumiere", "photobooth", "photographe", "wedding_planner", "agence", "loueur_materiel", "restaurant"]
 
 ALL_PERMS = {"events:read", "events:write", "events:delete", "finance:read", "finance:write",
              "catalog:read", "catalog:write", "contacts:read", "contacts:write", "venues:read",

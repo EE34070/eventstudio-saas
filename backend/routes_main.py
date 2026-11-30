@@ -160,7 +160,7 @@ async def put_modules(body: ModulesIn, ctx: Ctx = Depends(need("org:write"))):
 
 
 MODULE_DEFS = [("dj", "DJ / Animateur"), ("son_lumiere", "Son & Lumière"), ("photobooth", "Photobooth"), ("photographe", "Photographe"),
-               ("wedding_planner", "Wedding planner"), ("agence", "Agence événementielle"), ("loueur_materiel", "Loueur de matériel")]
+               ("wedding_planner", "Wedding planner"), ("agence", "Agence événementielle"), ("loueur_materiel", "Loueur de matériel"), ("restaurant", "Restaurant (événements)")]
 MODULE_DEFAULTS = {"Mariage": ["dj", "son_lumiere"]}
 
 

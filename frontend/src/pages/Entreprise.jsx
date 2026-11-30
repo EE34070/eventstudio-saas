@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Disc3, SlidersHorizontal, Camera, Aperture, Heart, Briefcase, Boxes } from "lucide-react";
+import { Disc3, SlidersHorizontal, Camera, Aperture, Heart, Briefcase, Boxes, UtensilsCrossed } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -11,7 +11,7 @@ import { TranslateButton } from "@/lib/i18n";
 import { MODULES, EVENT_TYPES } from "@/lib/constants";
 import { useMe } from "@/context/MeContext";
 
-const ICONS = { dj: Disc3, son_lumiere: SlidersHorizontal, photobooth: Camera, photographe: Aperture, wedding_planner: Heart, agence: Briefcase, loueur_materiel: Boxes };
+const ICONS = { dj: Disc3, son_lumiere: SlidersHorizontal, photobooth: Camera, photographe: Aperture, wedding_planner: Heart, agence: Briefcase, loueur_materiel: Boxes, restaurant: UtensilsCrossed };
 const DESC = {
   dj: "Style musical, playlists, déroulé de soirée, options sax / MC.",
   son_lumiere: "Fiche technique, besoins électriques, plans d'implantation et de feu.",
@@ -20,6 +20,7 @@ const DESC = {
   wedding_planner: "Rétroplanning, budget prévisionnel / réel, prestataires, check-list mariés.",
   agence: "Multi-prestataires, budget client vs coûts, marge, sous-traitance.",
   loueur_materiel: "Réservation du stock par période, cautions, état au départ et au retour.",
+  restaurant: "Privatisations et groupes : espaces, menus, fiches techniques et coûts, brigade, formulaire client, acompte en ligne.",
 };
 const FIELDS = [["name", "Nom commercial"], ["legal_name", "Raison sociale"], ["siret", "SIRET"], ["vat_number", "N° TVA intracommunautaire"], ["address", "Adresse"], ["zip", "Code postal"], ["city", "Ville"], ["phone", "Téléphone"], ["email", "E-mail"], ["website", "Site web"], ["logo_url", "Logo (URL)"], ["iban", "IBAN"], ["bic", "BIC"]];
 

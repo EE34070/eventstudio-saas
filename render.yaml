@@ -88,3 +88,11 @@ services:
         value: claude-haiku-5-5
       - key: CLAUDE_REPLY_MODEL
         value: claude-sonnet-5-5
+      - key: STRIPE_SECRET_KEY
+        sync: false
+      - key: STRIPE_CONNECT_WEBHOOK_SECRET
+        sync: false
+      - key: TURNSTILE_SITE_KEY
+        sync: false
+      - key: TURNSTILE_SECRET_KEY
+        sync: false

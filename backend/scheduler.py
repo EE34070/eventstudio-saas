@@ -48,5 +48,7 @@ def start() -> AsyncIOScheduler:
     s.add_job(locked("comms-tick", 840, routes_communication.tick), "interval", minutes=15, max_instances=1, coalesce=True)
     import wedding_core
     s.add_job(locked("wedding-forms", 840, wedding_core.tick), "interval", minutes=15, max_instances=1, coalesce=True)
+    import restaurant_svc
+    s.add_job(locked("restaurant-tick", 3000, restaurant_svc.tick), "interval", minutes=60, max_instances=1, coalesce=True)
     s.start()
     return s

@@ -1,5 +1,13 @@
 # Journal des modifications
 
+## 2026-11-29 — Module Restaurant (V1)
+
+- Nouveau module métier `restaurant` : établissements et espaces (capacités, combinaisons, prix et minimum de dépense par créneau, options et conflits), carte et menus (allergènes INCO, FR/EN), formules prêtes à vendre, forfaits boissons, frais du restaurant (bouchon, gâteau, heure tardive, vestiaire), taxes par pays (France, Québec).
+- Fiches techniques, coût matière, ratios, liste de production ; fiche de fonction versionnée ; brigade par ratios ; pré-commande par convive, menus imprimés et marque-places.
+- Pages publiques : formulaire avec estimation instantanée et option en ligne, espace de préparation du client, choix des invités, questionnaire de satisfaction.
+- Acompte et solde en ligne (Stripe Connect), politique d'annulation par paliers avec remboursement sur validation ; relances automatiques ; IA (analyse de demande, menu, import de carte, fiche technique, réponse).
+- Détail : `docs/RESTAURANT.md`. Variables Render : `STRIPE_SECRET_KEY`, `STRIPE_CONNECT_WEBHOOK_SECRET`, `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` (et `RESTAURANT_AI_MODEL` en option).
+
 ## 2026-11-19 — Préparation du dépôt
 
 État de l'application à cette date :
