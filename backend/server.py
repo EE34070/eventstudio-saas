@@ -271,6 +271,13 @@ import routes_wedding  # noqa: E402
 app.include_router(routes_wedding.router)
 for _coll, _keys in routes_wedding.INDEXES.items():  # module Wedding planner : index des bases société
     INDEXES.setdefault(_coll, []).extend(IndexModel(k, name="_".join(f"{f}_{d}" for f, d in k)) for k in _keys)
+import routes_restaurant  # noqa: E402
+import routes_restaurant_public  # noqa: E402
+import restaurant_svc  # noqa: E402
+app.include_router(routes_restaurant.router)
+app.include_router(routes_restaurant_public.router)
+for _coll, _keys in restaurant_svc.INDEXES.items():  # module Restaurant : index des bases société
+    INDEXES.setdefault(_coll, []).extend(IndexModel(k, name="_".join(f"{f}_{d}" for f, d in k)) for k in _keys)
 import routes_dj  # noqa: E402
 app.include_router(routes_dj.router)
 import access_grid  # noqa: E402

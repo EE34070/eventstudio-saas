@@ -64,6 +64,14 @@ const Mariages = lazy(() => import("@/wedding/Dashboard"));
 const MariageDossier = lazy(() => import("@/wedding/WeddingFile"));
 const MariagesReglages = lazy(() => import("@/wedding/Settings"));
 const MariageApercu = lazy(() => import("@/wedding/Preview"));
+const Restaurant = lazy(() => import("@/restaurant/Restaurant"));
+const RestaurantEvent = lazy(() => import("@/restaurant/EventPage"));
+const rsPub = (n) => lazy(() => import("@/restaurant/Public").then((m) => ({ default: m[n] })));
+const RsForm = rsPub("FormPage");
+const RsOption = rsPub("OptionPage");
+const RsPrep = rsPub("PrepPage");
+const RsGuests = rsPub("GuestsPage");
+const RsSurvey = rsPub("SurveyPage");
 
 const SOON = ["compta", "commercial", "documents", "ecrans"];
 
@@ -132,6 +140,7 @@ function Gate() {
         {can("comms:view") && <Route path="communication" element={<Communication />} />}
         <Route path="musique-plans" element={<Musique />} />
         {modules.includes("wedding_planner") && can("events:read") && <><Route path="mariages" element={<Mariages />} /><Route path="mariages/reglages" element={<MariagesReglages />} /><Route path="mariages/:id" element={<MariageDossier />} /><Route path="mariages/:id/apercu" element={<MariageApercu />} /></>}
+        {modules.includes("restaurant") && can("events:read") && <><Route path="restaurant" element={<Restaurant />} /><Route path="restaurant/evenements/:id" element={<RestaurantEvent />} /></>}
         {can("providers:manage") && <Route path="staff" element={<StaffAdmin />} />}
         {can("providers:manage") && <Route path="dj" element={<DjAdmin />} />}
         {(can("users:manage") || can("org:write")) && <Route path="parametres" element={<Parametres />} />}
@@ -171,6 +180,11 @@ export default function App() {
           <Route path="/legal/:org/:page" element={<LegalPage />} />
           <Route path="/musique/:token" element={<GuestMusic />} />
           <Route path="/rejoindre" element={<JoinPage />} />
+          <Route path="/resto/demande/:token" element={<RsForm />} />
+          <Route path="/resto/option/:token" element={<RsOption />} />
+          <Route path="/resto/preparation/:token" element={<RsPrep />} />
+          <Route path="/resto/invites/:token" element={<RsGuests />} />
+          <Route path="/resto/avis/:token" element={<RsSurvey />} />
           <Route path="/*" element={<Protected />} />
         </Routes>
         </Suspense>

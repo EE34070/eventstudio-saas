@@ -125,6 +125,9 @@ Render (backend) :
 | GMAIL_PUBSUB_TOPIC, PUBSUB_PUSH_SA_EMAIL, PUBSUB_AUDIENCE | notifications Gmail (optionnel) |
 | GMAIL_QUOTA_PER_MINUTE | optionnel, 3000 par défaut |
 | ANTHROPIC_API_KEY, CLAUDE_MODEL, CLAUDE_REPLY_MODEL | IA de la messagerie (optionnel) |
+| STRIPE_SECRET_KEY, STRIPE_CONNECT_WEBHOOK_SECRET | module Restaurant : acompte et solde en ligne (Stripe Connect, comptes Standard des sociétés) ; webhook Connect vers `/api/webhooks/stripe-restaurant` (optionnel) |
+| TURNSTILE_SITE_KEY, TURNSTILE_SECRET_KEY | module Restaurant : anti-spam Cloudflare Turnstile du formulaire public (obligatoire en production si le formulaire est utilisé) |
+| RESTAURANT_AI_MODEL | module Restaurant : modèle IA (défaut : CLAUDE_MODEL, sinon claude-haiku-5-5) |
 
 Cloudflare Pages (frontend) : `REACT_APP_BACKEND_URL`.
 

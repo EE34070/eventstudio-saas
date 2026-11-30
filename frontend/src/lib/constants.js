@@ -18,6 +18,7 @@ export const MODULES = [
   { id: "wedding_planner", label: "Wedding planner", short: "Wedding planner", fields: [t("milestones", "Rétroplanning & jalons", "textarea"), t("budget_planned", "Budget prévisionnel par poste", "textarea"), t("budget_actual", "Budget réel par poste", "textarea"), t("vendors", "Prestataires sélectionnés & suivi", "textarea"), t("checklist", "Check-list mariés", "textarea")] },
   { id: "agence", label: "Agence événementielle", short: "Agence", fields: [t("vendors", "Prestataires mobilisés", "textarea"), t("client_budget", "Budget client"), t("subcontracting", "Sous-traitance", "textarea"), t("margin_target", "Marge visée")] },
   { id: "loueur_materiel", label: "Loueur de matériel", short: "Location", fields: [t("notes", "Consignes de location", "textarea")] },
+  { id: "restaurant", label: "Restaurant (événements)", short: "Restaurant", fields: [t("notes", "Consignes salle et cuisine", "textarea")] },
 ];
 export const moduleLabel = (m) => MODULES.find((x) => x.id === m)?.short || m;
 
