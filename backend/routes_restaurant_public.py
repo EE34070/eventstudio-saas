@@ -280,6 +280,13 @@ class PrepIn(_M):
     print_title: str = Field("", max_length=80)
 
 
+def _int(v, default: int = 1) -> int:
+    try:
+        return max(1, min(10000, int(float(v))))
+    except (TypeError, ValueError):
+        return default
+
+
 @router.post(PUB + "/prep/{token}")
 async def prep_save(token: str, body: PrepIn):
     oid, ev = await _prep(token)
@@ -289,8 +296,8 @@ async def prep_save(token: str, body: PrepIn):
         if locked and body.covers < int(b.get("covers_guaranteed") or 0):
             raise HTTPException(409, "La date limite est passée : le nombre garanti ne peut plus être réduit. Contactez l'établissement.")
         b["covers_guaranteed"] = body.covers
-    b["allergies"] = [{"label": str(a.get("label", ""))[:160], "count": max(1, int(a.get("count") or 1)), "table": str(a.get("table", ""))[:40]} for a in body.allergies if str(a.get("label", "")).strip()]
-    b["diets"] = [{"label": str(d.get("label", ""))[:80], "count": max(1, int(d.get("count") or 1))} for d in body.diets if str(d.get("label", "")).strip()]
+    b["allergies"] = [{"label": str(a.get("label", ""))[:160], "count": _int(a.get("count")), "table": str(a.get("table", ""))[:40]} for a in body.allergies if str(a.get("label", "")).strip()]
+    b["diets"] = [{"label": str(d.get("label", ""))[:80], "count": _int(d.get("count"))} for d in body.diets if str(d.get("label", "")).strip()]
     b.update(corkage_bottles=body.corkage_bottles, cake_brought=body.cake_brought, notes_client=body.notes_client, providers_client=body.providers_client, print_title=body.print_title)
     if body.service_time:
         b["service_time"] = body.service_time
