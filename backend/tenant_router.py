@@ -45,6 +45,8 @@ PLATFORM = {
     "tenant_migrations",  # journal des migrations par société
     "cron_runs",       # anti-doublon des appels cron
     "oauth_states",    # état OAuth Google (porte org_id), lu au retour public
+    "products",        # logiciels métier (console plateforme)
+    "platform_audit",  # journal des actions de l'éditeur (console plateforme)
 }
 TOKEN_FIELDS = ("share_hash", "token_hash", "guest_token_hash", "ical_hash")
 DB_ATTRS = {"command", "list_collection_names", "create_collection", "drop_collection", "get_collection",

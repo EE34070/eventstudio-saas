@@ -65,6 +65,8 @@ const MariageDossier = lazy(() => import("@/wedding/WeddingFile"));
 const MariagesReglages = lazy(() => import("@/wedding/Settings"));
 const MariageApercu = lazy(() => import("@/wedding/Preview"));
 const Restaurant = lazy(() => import("@/restaurant/Restaurant"));
+const PlatformConsole = lazy(() => import("@/platform/Console"));
+const PlatformOrg = lazy(() => import("@/platform/Console").then((m) => ({ default: m.OrgPage })));
 const RestaurantEvent = lazy(() => import("@/restaurant/EventPage"));
 const rsPub = (n) => lazy(() => import("@/restaurant/Public").then((m) => ({ default: m[n] })));
 const RsForm = rsPub("FormPage");
@@ -140,6 +142,8 @@ function Gate() {
         {can("comms:view") && <Route path="communication" element={<Communication />} />}
         <Route path="musique-plans" element={<Musique />} />
         {modules.includes("wedding_planner") && can("events:read") && <><Route path="mariages" element={<Mariages />} /><Route path="mariages/reglages" element={<MariagesReglages />} /><Route path="mariages/:id" element={<MariageDossier />} /><Route path="mariages/:id/apercu" element={<MariageApercu />} /></>}
+        <Route path="platform" element={<PlatformConsole />} />
+        <Route path="platform/societes/:id" element={<PlatformOrg />} />
         {modules.includes("restaurant") && can("events:read") && <><Route path="restaurant" element={<Restaurant />} /><Route path="restaurant/evenements/:id" element={<RestaurantEvent />} /></>}
         {can("providers:manage") && <Route path="staff" element={<StaffAdmin />} />}
         {can("providers:manage") && <Route path="dj" element={<DjAdmin />} />}

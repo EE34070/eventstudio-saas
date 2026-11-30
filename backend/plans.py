@@ -37,8 +37,11 @@ def plan_of(org: dict) -> dict:
 
 
 def sections(org: dict) -> set:
+    """Rubriques actives : offre + options payantes, puis surcharges posées depuis la console plateforme
+    (orgs.section_overrides = {"added": [...], "removed": [...]} ; absent pour les sociétés historiques)."""
     sub = subscription(org)
-    return set(plan_of(org)["sections"]) | set(sub.get("addons") or [])
+    ov = org.get("section_overrides") or {}
+    return (set(plan_of(org)["sections"]) | set(sub.get("addons") or []) | set(ov.get("added") or [])) - set(ov.get("removed") or [])
 
 
 def seats(org: dict) -> int:

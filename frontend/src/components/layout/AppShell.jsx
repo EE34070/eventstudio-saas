@@ -11,6 +11,7 @@ import { GlobalSearch, Notifications } from "@/components/layout/TopbarTools";
 import EventFormDialog from "@/components/events/EventFormDialog";
 import { api } from "@/lib/api";
 import { DASH, TOP, SECTIONS, GRID, PARAMS } from "@/components/layout/menu";
+import { PlatformSwitcher, SupportBanner } from "@/platform/PlatformBar";
 
 const TABS = [
   { to: "/dashboard", label: "Tableau", icon: LayoutGrid },
@@ -157,11 +158,13 @@ export default function AppShell() {
           {open && <Sidebar org={org} me={me} menu={menu} toggle={toggle} onNavigate={() => setOpen(false)} />}
         </SheetContent>
       </Sheet>
+      <SupportBanner />
       {me?.preview && <div className="sticky top-0 z-40 flex flex-wrap items-center justify-center gap-3 bg-amber-400 px-4 py-2 text-sm font-semibold text-black" data-testid="member-preview-banner">Aperçu admin : vous voyez l'application comme {me.preview} (lecture seule)<button className="rounded-full bg-black px-3 py-1 text-xs text-white" onClick={() => { sessionStorage.removeItem("view-as-member"); window.location.href = "/acces"; }} data-testid="member-preview-exit">Quitter l'aperçu</button></div>}
       <header className="mx-auto flex h-16 w-full max-w-[1400px] items-center gap-2 px-3 sm:px-8" data-testid="app-header">
         <button className="icon-btn lg:hidden" onClick={() => !desktop() && setOpen(true)} data-testid="menu-button" aria-label="Menu"><Menu className="h-5 w-5" /></button>
         <div className="min-w-0 lg:hidden"><Brand org={org} /></div>
         <div className="ml-auto flex shrink-0 items-center gap-0.5 sm:gap-1.5">
+          <PlatformSwitcher />
           <GlobalSearch />
           <Popover>
             <PopoverTrigger asChild><button className="icon-btn hidden sm:inline-flex" data-testid="help-button" aria-label="Aide"><CircleHelp className="h-5 w-5" /></button></PopoverTrigger>

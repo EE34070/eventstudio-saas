@@ -51,7 +51,21 @@ async def me(request: Request, member: dict = Depends(current_member)):
                      "team_id": member.get("team_id")},
             "org": org_view(org, perms), "perms": sorted(perms) if org else [],
             "plan": __import__("plans").summary(org) if org else None,
-            "roles": [{"id": r, "label": ROLE_LABELS[r]} for r in ROLES]}
+            "roles": [{"id": r, "label": ROLE_LABELS[r]} for r in ROLES], **(await platform_view(member, org))}
+
+
+async def platform_view(member: dict, org: dict | None) -> dict:
+    """Console plateforme : options effectives, logiciel métier et état de l'accès support."""
+    import platform_core as pc
+    out = {"features": pc.features(org) if org else {}, "product": None,
+           "platform": {"admin": member.get("platform_role") == "admin", "support": bool(member.get("support")),
+                        "home_org_id": member.get("home_org_id") if member.get("support") else member.get("org_id")}}
+    if org and org.get("product_key"):
+        p = await db.products.find_one({"key": org["product_key"]}, {"_id": 0, "key": 1, "name": 1, "color": 1, "logo_url": 1, "vocabulary": 1})
+        out["product"] = p
+    if org and org.get("is_demo"):
+        out["platform"]["demo"] = True
+    return out
 
 
 class OnboardingIn(BaseModel):

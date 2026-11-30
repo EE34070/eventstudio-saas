@@ -1,5 +1,11 @@
 # Journal des modifications
 
+## 2026-11-30 — Console plateforme et logiciels métier
+
+- Espace éditeur `/platform` (rôle `platform_role = admin`, attribué par script) : sociétés, sélecteur rubriques / modules métier / options avec aperçu des changements, logiciels métier modifiables et réappliqués sur demande, démos, accès support journalisé, suspension, verrouillage, journal.
+- Options du devis conditionnées (`/api/me.features`, `useMe().feature`) ; rubriques surchargées par société (`orgs.section_overrides`). Sociétés historiques inchangées.
+- Détail : `docs/CONSOLE_PLATEFORME.md`.
+
 ## 2026-11-29 — Module Restaurant (V1)
 
 - Nouveau module métier `restaurant` : établissements et espaces (capacités, combinaisons, prix et minimum de dépense par créneau, options et conflits), carte et menus (allergènes INCO, FR/EN), formules prêtes à vendre, forfaits boissons, frais du restaurant (bouchon, gâteau, heure tardive, vestiaire), taxes par pays (France, Québec).

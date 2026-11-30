@@ -50,6 +50,8 @@ export function PublicRows({ q, eur, n, lang, onToggle }) {
 }
 
 function Dates({ d, set }) {
+  const { feature } = useMe();
+  const logi = feature("quote.logistics_dates");
   const up = (k, patch) => set({ ...d, [k]: { ...d[k], ...patch } });
   const slot = (k, label, same, sameLabel) => (
     <div className="flex flex-wrap items-center gap-2 text-sm" data-testid={`dates-${k}`}>
@@ -62,9 +64,9 @@ function Dates({ d, set }) {
   return (
     <div className="space-y-2 rounded-2xl border border-border p-3" data-testid="quote-dates">
       <div className="text-sm font-semibold">Dates</div>
-      {slot("delivery", "Livraison / installation", "delivery_same_day", "le jour de l'exploitation")}
+      {logi && slot("delivery", "Livraison / installation", "delivery_same_day", "le jour de l'exploitation")}
       <div className="flex flex-wrap items-center gap-2 text-sm"><span className="w-44 font-medium">Exploitation</span><Input type="datetime-local" className="h-9 w-56" value={d.operation.start} onChange={(e) => up("operation", { start: e.target.value })} data-testid="dates-operation-start" /><span>→</span><Input type="datetime-local" className="h-9 w-56" value={d.operation.end} onChange={(e) => up("operation", { end: e.target.value })} data-testid="dates-operation-end" /></div>
-      {slot("pickup", "Retrait / démontage", "pickup_after_operation", "à l'issue de l'exploitation")}
+      {logi && slot("pickup", "Retrait / démontage", "pickup_after_operation", "à l'issue de l'exploitation")}
     </div>
   );
 }
@@ -78,7 +80,7 @@ export function QuoteEditor({ quote, onOpenChange, onSaved }) {
   const reload = () => api.get(`/quotes/${quote.id}/structure`).then((r) => { setF(r.data); onSaved(); }).catch(ko);
   useEffect(() => { api.get("/events").then((r) => setEvs(r.data)).catch(() => {}); }, []);
   useEffect(() => { api.get(`/quotes/${quote.id}/structure`).then((r) => { setF(r.data); setEvText(r.data.event_label || ""); }).catch(ko); api.get("/equipment").then((r) => setEqs(r.data.items || [])).catch(() => {}); }, [quote.id]);
-  const { can } = useMe();
+  const { can, feature } = useMe();
   const [active, setActive] = useState("");
   const [np, setNp] = useState(null);
   const top = useRef(null);
@@ -230,23 +232,23 @@ export function QuoteEditor({ quote, onOpenChange, onSaved }) {
           <Field label="Événement (rattacher ou changer ; vide = détacher)"><Input list="quote-events" value={evText} onChange={(e) => setEvText(e.target.value)} onBlur={(e) => relink(e.target.value.trim())} placeholder="Code ou titre de l'événement" data-testid="quote-event-input" /><datalist id="quote-events">{evs.map((x) => <option key={x.id} value={`${x.code} · ${x.title}`} />)}</datalist></Field>
           {f.dates && <Dates d={f.dates} set={(dates) => setF({ ...f, dates })} />}
           <div className="flex flex-wrap items-center gap-3 text-sm">
-            <label className="flex items-center gap-2">Affichage des prix<select className={sel} value={f.price_display} onChange={(e) => setF({ ...f, price_display: e.target.value })} data-testid="quote-price-display">{MODES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
-            <label className="flex items-center gap-2"><input type="checkbox" checked={f.numbering} onChange={(e) => setF({ ...f, numbering: e.target.checked })} data-testid="quote-numbering" />Numérotation (1, 1.1…)</label>
-            <Button type="button" size="sm" variant="outline" onClick={() => downloadPdf(`/quotes/${quote.id}/installation/pdf`, `installation-${quote.number}.pdf`).catch(ko)} data-testid="quote-installation-pdf"><FileText />Fiche d'installation</Button>
-            {f.can_cost && <Button type="button" size="sm" variant="outline" onClick={() => window.confirm("Les modifications non enregistrées du devis seront perdues à la validation de l'import. Continuer ?") && setImp({})} data-testid="quote-import-supplier"><Plus />Importer un devis prestataire</Button>}
+            {feature("quote.price_display") && <label className="flex items-center gap-2">Affichage des prix<select className={sel} value={f.price_display} onChange={(e) => setF({ ...f, price_display: e.target.value })} data-testid="quote-price-display">{MODES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>}
+            {feature("quote.numbering") && <label className="flex items-center gap-2"><input type="checkbox" checked={f.numbering} onChange={(e) => setF({ ...f, numbering: e.target.checked })} data-testid="quote-numbering" />Numérotation (1, 1.1…)</label>}
+            {feature("quote.installation_sheet") && <Button type="button" size="sm" variant="outline" onClick={() => downloadPdf(`/quotes/${quote.id}/installation/pdf`, `installation-${quote.number}.pdf`).catch(ko)} data-testid="quote-installation-pdf"><FileText />Fiche d'installation</Button>}
+            {f.can_cost && feature("quote.supplier_import") && <Button type="button" size="sm" variant="outline" onClick={() => window.confirm("Les modifications non enregistrées du devis seront perdues à la validation de l'import. Continuer ?") && setImp({})} data-testid="quote-import-supplier"><Plus />Importer un devis prestataire</Button>}
             {f.can_cost && costed.length > 0 && <Button type="button" size="sm" variant="ghost" onClick={() => bulk(costed.map((b) => b.id))} data-testid="quote-margin-all">Marge sur tout</Button>}
-            <Button type="button" size="sm" variant="outline" onClick={() => setLogi(true)} data-testid="quote-logistics-open">Logistique & équipe</Button>
+            {feature("quote.logistics") && <Button type="button" size="sm" variant="outline" onClick={() => setLogi(true)} data-testid="quote-logistics-open">Logistique & équipe</Button>}
             <span className="text-xs text-muted-foreground">Durée d'exploitation : {f.operation_days} jour(s)</span>
           </div>
           {f.price_display === "none" && <p className="text-sm font-semibold text-red-600" data-testid="quote-none-warning">« Sans prix » : document technique non contractuel ; l'envoi au client et la signature sont bloqués.</p>}
           {tripDiff.length > 0 && <div className="rounded-xl border border-amber-500/50 bg-amber-500/10 p-3 text-sm" data-testid="trips-banner"><div className="font-semibold">Logistique à recalculer (lieu, dates ou quantités modifiés)</div>{tripDiff.map((x) => <div key={x} className="text-xs">{x}</div>)}<div className="mt-2 flex gap-2"><Button type="button" size="sm" onClick={() => { setB(mergeTrips(B, gen)); setGen(null); }} data-testid="trips-banner-apply">Appliquer</Button><Button type="button" size="sm" variant="ghost" onClick={() => setGen(null)} data-testid="trips-banner-ignore">Ignorer</Button></div></div>}
-          <DjQuoteBox quoteId={quote.id} />
+          {feature("quote.dj") && <DjQuoteBox quoteId={quote.id} />}
           <TranslationAlert quoteId={quote.id} />
           <TitleTranslations base={`/quotes/${quote.id}`} label="Titre du devis par langue" />
-          <ReuseBanner B={B} setB={setB} />
+          {feature("quote.reuse") && <ReuseBanner B={B} setB={setB} />}
           <div className="space-y-3">{kids("").map(group)}</div>
           <div className="flex flex-wrap gap-2"><Button type="button" size="sm" onClick={() => setB([...B, blank("section", "")])} data-testid="quote-add-section"><Plus />Section</Button>
-            {f.templates.length > 0 && <select className={sel} value="" onChange={(e) => { const t = f.templates.find((x) => x.id === e.target.value); if (!t) return; const map = Object.fromEntries(t.blocks.map((b) => [b.id, uid()])); setB([...B, ...t.blocks.map((b) => ({ ...b, id: map[b.id], parent_id: map[b.parent_id] || "" }))]); }} data-testid="quote-insert-template"><option value="">Insérer un modèle de section…</option>{f.templates.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select>}</div>
+            {feature("quote.section_templates") && f.templates.length > 0 && <select className={sel} value="" onChange={(e) => { const t = f.templates.find((x) => x.id === e.target.value); if (!t) return; const map = Object.fromEntries(t.blocks.map((b) => [b.id, uid()])); setB([...B, ...t.blocks.map((b) => ({ ...b, id: map[b.id], parent_id: map[b.parent_id] || "" }))]); }} data-testid="quote-insert-template"><option value="">Insérer un modèle de section…</option>{f.templates.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select>}</div>
           <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
             <Field label="Remise globale (%)"><Input type="number" min="0" max="100" step="any" value={f.global_discount_percent} onChange={(e) => setF({ ...f, global_discount_percent: e.target.value })} data-testid="quote-global-discount" /></Field>
             <Field label="Acompte (%)"><Input type="number" min="0" max="99" step="any" value={f.deposit_percent} onChange={(e) => setF({ ...f, deposit_percent: e.target.value })} data-testid="quote-deposit-input" /></Field>
