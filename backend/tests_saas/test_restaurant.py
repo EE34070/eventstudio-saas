@@ -404,3 +404,47 @@ async def test_stripe_payment_recorded_and_refund_on_cancel(client, as_user, set
     assert prev["retained"] == round(deposit / 2, 2) and prev["refund"] == round(deposit - deposit / 2, 2)
     done = (await client.post(f"{API}/events/{eid}/cancel", headers=H, json={"when": when, "confirm": True})).json()
     assert refunds == [prev["refund"]] and done["manual_refund_due"] == 0
+
+
+async def test_selected_providers_form_event_and_function_sheet(client, as_user, setup):
+    """Prestataires sélectionnés : choisis dans la base Prestataires, proposés sur le formulaire, rattachés à l'événement et à la fiche de fonction."""
+    H = as_user("alice")
+    s = await seed(client, H)
+    cat = (await client.get("/api/provider-categories", headers=H)).json()[0]["key"]
+    dj = (await client.post("/api/providers", headers=H, json={"company": "DJ Soleil", "email": "dj@example.com", "phone": "0600000000", "categories": [cat]})).json()
+    flo = (await client.post("/api/providers", headers=H, json={"company": "Fleurs & Co", "categories": [cat]})).json()
+    r = await client.post(f"{API}/catalog/partners", headers=H, json={"provider_id": dj["id"], "description": {"fr": "Notre DJ maison", "en": "Our house DJ"}, "commission_percent": 10, "conditions": "Accès quai à 17 h"})
+    assert r.status_code == 201, r.text
+    p_dj = r.json()
+    p_flo = (await client.post(f"{API}/catalog/partners", headers=H, json={"provider_id": flo["id"], "show_public": False})).json()
+    assert (await client.post(f"{API}/catalog/partners", headers=H, json={"provider_id": dj["id"]})).status_code == 409  # déjà sélectionné
+    assert (await client.post(f"{API}/catalog/partners", headers=H, json={"provider_id": "inconnu"})).status_code == 404
+    assert (await client.post(f"{API}/catalog/partners", headers=H, json={"establishment_ids": []})).status_code == 422  # prestataire obligatoire
+    rows = (await client.get(f"{API}/catalog/partners", headers=H)).json()
+    assert {x["name"] for x in rows} == {"DJ Soleil", "Fleurs & Co"} and next(x for x in rows if x["id"] == p_dj["id"])["phone"] == "0600000000"
+    assert (await client.put(f"{API}/catalog/partners/{p_dj['id']}", headers=H, json={**p_dj, "commission_percent": 12})).status_code == 200
+    # Formulaire public : seuls les partenaires proposés aux clients, sans coordonnées ni conditions internes
+    form = (await client.post(f"{API}/catalog/forms", headers=H, json={"establishment_id": s["est"]["id"]})).json()
+    token = (await client.post(f"{API}/forms/{form['id']}/link", headers=H)).json()["url"].rsplit("/", 1)[1]
+    cfg = (await client.get(f"{PUB}/form/{token}")).json()
+    assert [p["name"] for p in cfg["partners"]] == ["DJ Soleil"]
+    assert "0600000000" not in str(cfg) and "quai" not in str(cfg) and "commission" not in str(cfg)
+    body = {"date": next_saturday(), "slot": "soir", "guests": 30, "contact": {"first_name": "Léa", "email": "lea@example.com"}, "consent": True,
+            "partner_ids": [p_dj["id"], p_flo["id"]]}  # un partenaire non public est ignoré
+    assert (await client.post(f"{PUB}/form/{token}/submit", json=body)).status_code == 200
+    ev = (await client.get(f"{API}/events", headers=H)).json()[0]
+    d = (await client.get(f"{API}/events/{ev['id']}", headers=H)).json()
+    assert d["block"]["partners"] == [{"partner_id": p_dj["id"], "arrival": "", "status": "choisi_client", "note": ""}]
+    assert "DJ Soleil" in d["block"]["notes"]
+    # Rattachement interne + fiche de fonction
+    blk = {**d["block"], "partners": [{"partner_id": p_dj["id"], "status": "confirme", "arrival": "18:30", "note": "Platines côté bar"}, {"partner_id": p_flo["id"]}]}
+    r = await client.put(f"{API}/events/{ev['id']}/block", headers=H, json=blk)
+    assert r.status_code == 200, r.text
+    sheet = (await client.get(f"{API}/events/{ev['id']}/function-sheet", headers=H)).json()
+    names = [p["name"] for p in sheet["current"]["partners"]]
+    assert names == ["DJ Soleil", "Fleurs & Co"]
+    assert (await client.get(f"{API}/events/{ev['id']}/function-sheet/pdf", headers=H)).status_code == 200
+    # Suppression d'une sélection : l'événement reste lisible
+    assert (await client.delete(f"{API}/catalog/partners/{p_flo['id']}", headers=H)).status_code in (200, 204)
+    sheet = (await client.get(f"{API}/events/{ev['id']}/function-sheet", headers=H)).json()
+    assert [p["name"] for p in sheet["current"]["partners"]] == ["DJ Soleil"]

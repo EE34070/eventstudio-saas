@@ -32,7 +32,7 @@ INDEXES = {
     "rs_payments": [[("org_id", 1), ("event_id", 1)], [("session_id", 1)]],
 }
 CATALOG = {"establishments": "rs_establishments", "spaces": "rs_spaces", "dishes": "rs_dishes", "menus": "rs_menus", "extras": "rs_extras",
-           "packages": "rs_packages", "fees": "rs_fees", "ingredients": "rs_ingredients", "recipes": "rs_recipes", "forms": "rs_forms"}
+           "packages": "rs_packages", "fees": "rs_fees", "ingredients": "rs_ingredients", "recipes": "rs_recipes", "forms": "rs_forms", "partners": "rs_partners"}
 LINK_DAYS = {"form": 3650, "prep": 400, "guests": 120, "survey": 60, "option": 7}
 
 
@@ -63,6 +63,32 @@ def system_ctx(org_id: str, name: str = "Système (module Restaurant)") -> Ctx:
 # ---------------------------------------------------------------------------------------------
 async def _all(coll: str, org_id: str, f: dict | None = None) -> list:
     return await db[coll].find({"org_id": org_id, "deleted": {"$ne": True}, **(f or {})}, {"_id": 0}).to_list(5000)
+
+
+async def decorate_partners(org_id: str, rows: list, contact: bool = False) -> list:
+    """Ajoute nom, métiers (et coordonnées en interne) de la fiche Prestataires à chaque prestataire sélectionné."""
+    import providers_core as pc
+    from routes_main import contact_name
+    profs = {p["id"]: p for p in await _all("provider_profiles", org_id, {"id": {"$in": [r.get("provider_id") for r in rows]}})}
+    cons = {c["id"]: c for c in await _all("contacts", org_id, {"id": {"$in": [p.get("contact_id") for p in profs.values()]}})}
+    labs = await pc.labels(org_id)
+    for r in rows:
+        p = profs.get(r.get("provider_id")) or {}
+        c = cons.get(p.get("contact_id")) or {}
+        r["name"] = p.get("stage_name") or (contact_name(c) if c else "Prestataire supprimé")
+        r["categories"] = [labs.get(k, k) for k in p.get("categories") or []]
+        r["missing"] = not p
+        if contact:
+            r.update(email=c.get("email", ""), phone=c.get("phone", ""), website=p.get("website", "") or c.get("website", ""))
+    return rows
+
+
+async def public_partners(org_id: str, establishment_id: str) -> list:
+    rows = [r for r in await _all("rs_partners", org_id, {"active": {"$ne": False}, "show_public": {"$ne": False}})
+            if not r.get("establishment_ids") or establishment_id in r["establishment_ids"]]
+    rows.sort(key=lambda r: (r.get("order") or 0, r.get("created_at") or ""))
+    return [{"id": r["id"], "name": r["name"], "categories": r["categories"], "description": r.get("description")}
+            for r in await decorate_partners(org_id, rows) if not r["missing"]]
 
 
 async def world(org_id: str, establishment_id: str | None = None) -> dict:

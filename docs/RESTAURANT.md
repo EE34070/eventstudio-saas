@@ -21,6 +21,7 @@ Pour les restaurateurs, lieux et hôtels qui accueillent des événements : priv
 | Relances automatiques (option, devis, acompte, nombre définitif, pré-commande, solde, après l'événement) | `restaurant_svc.tick` (toutes les heures, une passe par société) | Réglages, onglet Client & relances |
 | IA (modèle le moins cher, propositions à valider) : analyse de demande, proposition de menu, import de carte PDF/photo, fiche technique, brouillon de réponse | `/api/restaurant/ai/*` | boutons « IA » |
 | Tableau de bord | `/dashboard` | `Tableau de bord` |
+| Prestataires sélectionnés : partenaires du restaurant choisis dans la base Prestataires (établissements, présentation FR/EN, conditions internes, commission), proposés sur le formulaire public, rattachés à l'événement (statut, heure d'arrivée, note) et repris sur la fiche de fonction | `…/catalog/partners`, bloc `partners` de l'événement | `Prestataires sélectionnés`, carte de l'onglet Infos de l'événement |
 | Paiement en ligne : connexion du compte Stripe de la société | `/stripe`, `/stripe/connect` | Réglages |
 
 ### Pages publiques (sans compte)
@@ -53,7 +54,7 @@ Jetons : 256 bits aléatoires, seule l'empreinte SHA-256 est stockée (`rs_links
 
 ## Données (base de la société)
 
-`rs_settings`, `rs_establishments`, `rs_spaces`, `rs_bookings`, `rs_dishes`, `rs_menus`, `rs_extras`, `rs_packages`, `rs_fees`, `rs_ingredients`, `rs_recipes`, `rs_forms`, `rs_links`, `rs_preorders`, `rs_function_sheets`, `rs_reminder_logs`, `rs_surveys`, `rs_payments` ; champ `restaurant` des `events`.
+`rs_settings`, `rs_establishments`, `rs_spaces`, `rs_bookings`, `rs_dishes`, `rs_menus`, `rs_extras`, `rs_packages`, `rs_fees`, `rs_ingredients`, `rs_recipes`, `rs_forms`, `rs_links`, `rs_preorders`, `rs_function_sheets`, `rs_reminder_logs`, `rs_surveys`, `rs_payments`, `rs_partners` ; champ `restaurant` des `events`.
 
 ## Configuration
 
