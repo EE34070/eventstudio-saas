@@ -1,16 +1,17 @@
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { Plus, Sparkles, CalendarDays, UtensilsCrossed, ChefHat, Building2, FileText, Settings as Cog, LayoutGrid, ListChecks } from "lucide-react";
+import { Plus, Sparkles, CalendarDays, UtensilsCrossed, ChefHat, Building2, FileText, Settings as Cog, LayoutGrid, ListChecks, Handshake } from "lucide-react";
 import { PageHeader, Loading } from "@/components/common";
 import { useMe } from "@/context/MeContext";
 import { BOOKING_LABEL, Check, L, Modal, NumIn, Pill, R, SLOT_LABEL, STATUS_LABEL, Sel, Stat, Txt, areaCls, btn, btnGhost, card, fmtDay, money, num, send, tr, useRm, useRq } from "./core";
 import Carte from "./Carte";
 import Cuisine from "./Cuisine";
 import { Establishments, Forms, Settings } from "./Etablissements";
+import Partners from "./Partenaires";
 
 const TABS = [
   ["dashboard", "Tableau de bord", LayoutGrid], ["evenements", "Événements", ListChecks], ["calendrier", "Calendrier", CalendarDays], ["carte", "Carte & formules", UtensilsCrossed],
-  ["cuisine", "Cuisine & coûts", ChefHat], ["espaces", "Établissements & espaces", Building2], ["formulaires", "Formulaires", FileText], ["reglages", "Réglages", Cog],
+  ["cuisine", "Cuisine & coûts", ChefHat], ["espaces", "Établissements & espaces", Building2], ["prestataires", "Prestataires sélectionnés", Handshake], ["formulaires", "Formulaires", FileText], ["reglages", "Réglages", Cog],
 ];
 
 export default function Restaurant() {
@@ -35,6 +36,7 @@ export default function Restaurant() {
           {tab === "carte" && <Carte meta={meta} />}
           {tab === "cuisine" && <Cuisine meta={meta} />}
           {tab === "espaces" && <Establishments meta={meta} />}
+          {tab === "prestataires" && <Partners />}
           {tab === "formulaires" && <Forms />}
           {tab === "reglages" && <Settings meta={meta} />}
         </>

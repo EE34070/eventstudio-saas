@@ -276,10 +276,22 @@ class FormIn(_M):
     active: bool = True
 
 
+class PartnerIn(_M):
+    """Prestataire sélectionné par le restaurant (fiche du module Prestataires) : recommandé aux clients, rattachable aux événements."""
+    provider_id: str = Field(min_length=1, max_length=64)
+    establishment_ids: List[str] = Field([], max_length=50)  # vide : tous les établissements
+    description: I18nLong = I18nLong()  # texte montré au client
+    conditions: str = Field("", max_length=2000)  # interne : commission, accès, horaires de livraison…
+    commission_percent: float = Field(0, ge=0, le=100)
+    show_public: bool = True
+    active: bool = True
+    order: int = Field(0, ge=0, le=9999)
+
+
 MODELS = {"establishments": EstablishmentIn, "spaces": SpaceIn, "dishes": DishIn, "menus": MenuIn, "extras": ExtraIn, "packages": PackageIn,
-          "fees": FeeIn, "ingredients": IngredientIn, "recipes": RecipeIn, "forms": FormIn}
+          "fees": FeeIn, "ingredients": IngredientIn, "recipes": RecipeIn, "forms": FormIn, "partners": PartnerIn}
 SORT = {"establishments": [("name", 1)], "spaces": [("order", 1), ("created_at", 1)], "dishes": [("category", 1), ("name.fr", 1)], "ingredients": [("name", 1)],
-        "recipes": [("name", 1)]}
+        "recipes": [("name", 1)], "partners": [("order", 1), ("created_at", 1)]}
 
 
 # ---------------------------------------------------------------------------------------------
@@ -323,13 +335,19 @@ async def put_settings(body: SettingsIn, ctx: Ctx = Depends(W)):
 # ---------------------------------------------------------------------------------------------
 # Catalogue générique (établissements, espaces, plats, menus, forfaits, formules, frais, ingrédients, fiches, formulaires)
 # ---------------------------------------------------------------------------------------------
-async def _validate(ctx: Ctx, kind: str, d: dict) -> dict:
+async def _validate(ctx: Ctx, kind: str, d: dict, iid: str = "") -> dict:
     if kind in ("dishes", "ingredients"):
         d["allergens"] = [a for a in d.get("allergens") or [] if a in rc.ALLERGEN_KEYS]
     if kind == "dishes":
         d["diets"] = [x for x in d.get("diets") or [] if x in rc.DIET_KEYS]
     if kind in ("spaces", "fees", "forms"):
         await ctx.get("rs_establishments", d["establishment_id"])
+    if kind == "partners":
+        await ctx.get("provider_profiles", d["provider_id"])
+        for eid in d.get("establishment_ids") or []:
+            await ctx.get("rs_establishments", eid)
+        if await db.rs_partners.find_one(ctx.q({"provider_id": d["provider_id"], "id": {"$ne": iid}}), {"_id": 1}):
+            raise HTTPException(409, "Ce prestataire est déjà dans votre sélection")
     if kind == "packages":
         tot = sum(t["pct"] for t in d.get("tax_split") or [])
         if abs(tot - 100) > 0.01:
@@ -362,7 +380,7 @@ def _decorate(kind: str, rows: list, ctx: Ctx, w: dict | None = None) -> list:
 
 
 @router.get("/catalog/{kind}")
-async def list_items(kind: Literal["establishments", "spaces", "dishes", "menus", "extras", "packages", "fees", "ingredients", "recipes", "forms"], ctx: Ctx = Depends(R)):
+async def list_items(kind: Literal["establishments", "spaces", "dishes", "menus", "extras", "packages", "fees", "ingredients", "recipes", "forms", "partners"], ctx: Ctx = Depends(R)):
     rows = await ctx.list(svc.CATALOG[kind], sort=SORT.get(kind, [("created_at", 1)]))
     w = {"dishes": {d["id"]: d for d in await ctx.list("rs_dishes")}} if kind == "menus" else None
     if kind == "recipes" or kind == "dishes":
@@ -382,6 +400,8 @@ async def list_items(kind: Literal["establishments", "spaces", "dishes", "menus"
             r["cost_total"] = c["total"] if kind == "recipes" else None
             if kind == "dishes" and r.get("price"):
                 r["margin_percent"] = rc.ratio(c["per_portion"], r["price"])
+    if kind == "partners":
+        await svc.decorate_partners(ctx.org_id, rows, contact=True)
     if kind == "forms":
         for f in rows:
             f["has_link"] = bool(await db.rs_links.find_one({"org_id": ctx.org_id, "kind": "form", "ref_id": f["id"], "revoked": False}, {"_id": 1}))
@@ -389,7 +409,7 @@ async def list_items(kind: Literal["establishments", "spaces", "dishes", "menus"
 
 
 @router.post("/catalog/{kind}", status_code=201)
-async def create_item(kind: Literal["establishments", "spaces", "dishes", "menus", "extras", "packages", "fees", "ingredients", "recipes", "forms"], request: Request, ctx: Ctx = Depends(W)):
+async def create_item(kind: Literal["establishments", "spaces", "dishes", "menus", "extras", "packages", "fees", "ingredients", "recipes", "forms", "partners"], request: Request, ctx: Ctx = Depends(W)):
     body = MODELS[kind](**(await request.json()))
     d = await _validate(ctx, kind, body.model_dump())
     doc = await ctx.insert(svc.CATALOG[kind], d)
@@ -398,9 +418,9 @@ async def create_item(kind: Literal["establishments", "spaces", "dishes", "menus
 
 
 @router.put("/catalog/{kind}/{iid}")
-async def update_item(kind: Literal["establishments", "spaces", "dishes", "menus", "extras", "packages", "fees", "ingredients", "recipes", "forms"], iid: str, request: Request, ctx: Ctx = Depends(W)):
+async def update_item(kind: Literal["establishments", "spaces", "dishes", "menus", "extras", "packages", "fees", "ingredients", "recipes", "forms", "partners"], iid: str, request: Request, ctx: Ctx = Depends(W)):
     body = MODELS[kind](**(await request.json()))
-    d = await _validate(ctx, kind, body.model_dump())
+    d = await _validate(ctx, kind, body.model_dump(), iid)
     if kind == "ingredients":
         old = await ctx.get("rs_ingredients", iid)
         if old.get("purchase_price") != d["purchase_price"]:
@@ -411,7 +431,7 @@ async def update_item(kind: Literal["establishments", "spaces", "dishes", "menus
 
 
 @router.delete("/catalog/{kind}/{iid}")
-async def delete_item(kind: Literal["establishments", "spaces", "dishes", "menus", "extras", "packages", "fees", "ingredients", "recipes", "forms"], iid: str, ctx: Ctx = Depends(W)):
+async def delete_item(kind: Literal["establishments", "spaces", "dishes", "menus", "extras", "packages", "fees", "ingredients", "recipes", "forms", "partners"], iid: str, ctx: Ctx = Depends(W)):
     if kind == "establishments" and await db.rs_spaces.count_documents(ctx.q({"establishment_id": iid})):
         raise HTTPException(409, "Supprimez d'abord les espaces de cet établissement")
     if kind == "spaces" and await db.rs_bookings.count_documents(ctx.q({"space_ids": iid, "status": {"$in": ["option", "confirmed"]}, "date": {"$gte": now_iso()[:10]}})):
@@ -544,6 +564,13 @@ class Assign(_M):
     hours: float = Field(0, ge=0, le=48)
 
 
+class EventPartner(_M):
+    partner_id: str = Field(min_length=1, max_length=64)
+    arrival: str = Field("", pattern=r"^(([01]\d|2[0-3]):[0-5]\d)?$")
+    status: Literal["propose", "choisi_client", "confirme", "annule"] = "propose"
+    note: str = Field("", max_length=500)
+
+
 class RBlock(_M):
     establishment_id: str = Field(min_length=1)
     space_ids: List[str] = Field([], max_length=20)
@@ -572,6 +599,7 @@ class RBlock(_M):
     kitchen_notes: str = Field("", max_length=4000)
     contact_onsite: str = Field("", max_length=200)
     providers_notes: str = Field("", max_length=4000)
+    partners: List[EventPartner] = Field([], max_length=30)
     staff: List[Assign] = Field([], max_length=20)
     cancellation_policy: Optional[Policy] = None
 
@@ -868,6 +896,10 @@ async def sheet_content(ctx: Ctx, ev: dict) -> dict:
             n = rc.name_of(w["dishes"].get(ch.get("dish_id")) or {}) or "?"
             t[n] = t.get(n, 0) + 1
     team = {t["id"]: t for t in await ctx.list("team")}
+    ep = [x for x in b.get("partners") or [] if x.get("status") != "annule"]
+    pmap = {r["id"]: r for r in await svc.decorate_partners(ctx.org_id, await ctx.list("rs_partners", {"id": {"$in": [x["partner_id"] for x in ep]}}), contact=True)} if ep else {}
+    partners = [{"name": pmap[x["partner_id"]]["name"], "categories": pmap[x["partner_id"]]["categories"], "phone": pmap[x["partner_id"]].get("phone", ""),
+                 "arrival": x.get("arrival", ""), "note": x.get("note", "")} for x in ep if x["partner_id"] in pmap]
     return {"title": ev["title"], "code": ev.get("code"), "client": {"name": " ".join(filter(None, [d["client"].get("first_name"), d["client"].get("last_name")])) or d["client"].get("company", ""),
                                                                       "phone": d["client"].get("phone", ""), "email": d["client"].get("email", "")},
             "date": b["date"], "slot": b.get("slot"), "times": {"arrival": b.get("start") or svc.times_of(b)[0], "service": b.get("service_time"), "end": b.get("end") or svc.times_of(b)[1]},
@@ -876,7 +908,7 @@ async def sheet_content(ctx: Ctx, ev: dict) -> dict:
             "menus": menus, "preorders_by_table": by_table, "diets": b.get("diets") or [], "allergies": b.get("allergies") or [], "alerts": d["alerts"],
             "beverages": [{"name": rc.name_of(w["extras"][x["extra_id"]]), "qty": x.get("qty")} for x in b.get("extras") or [] if x.get("extra_id") in w["extras"]],
             "corkage_bottles": b.get("corkage_bottles"), "cake_brought": b.get("cake_brought"), "contact_onsite": b.get("contact_onsite"),
-            "providers_notes": b.get("providers_notes"), "kitchen_notes": b.get("kitchen_notes"), "notes": b.get("notes"),
+            "providers_notes": b.get("providers_notes"), "kitchen_notes": b.get("kitchen_notes"), "notes": b.get("notes"), "partners": partners,
             "staff": [{"role": rc.STAFF_LABELS.get(a["role"], a["role"]), "count": a.get("count"), "hours": a.get("hours"), "members": [team[m].get("name", "") for m in a.get("member_ids") or [] if m in team]}
                       for a in b.get("staff") or []]}
 
@@ -948,6 +980,11 @@ def _pdf_sheet(s: dict, version: int | None) -> bytes:
         out.append(P("Brigade", "Heading3"))
         for a in s["staff"]:
             out.append(P(f"• {a['role']} × {a.get('count') or len(a['members'])} — {a.get('hours') or 0:g} h — {', '.join(a['members'])}"))
+    if s.get("partners"):
+        out.append(P("Prestataires sélectionnés", "Heading3"))
+        for pt in s["partners"]:
+            out.append(P(f"• {pt['name']}" + (f" ({', '.join(pt['categories'])})" if pt["categories"] else "") + (f" — arrivée {pt['arrival']}" if pt["arrival"] else "")
+                         + (f" — {pt['phone']}" if pt["phone"] else "") + (f" — {pt['note']}" if pt["note"] else "")))
     for k, t in (("kitchen_notes", "Notes cuisine"), ("providers_notes", "Prestataires"), ("notes", "Notes")):
         if s.get(k):
             out += [P(t, "Heading3"), P(s[k])]

@@ -68,6 +68,7 @@ async def form_config(token: str):
                           **({"price": p.get("price")} if show else {})} for p in pk],
             "menus": [{"id": m["id"], "name": m["name"], "description": m.get("description"), **({"price": m.get("price")} if show else {})} for m in mn],
             "beverages": [{"id": x["id"], "name": x["name"], "unit": x.get("unit"), **({"price": x.get("price")} if show else {})} for x in bv],
+            "partners": await svc.public_partners(oid, est.get("id")),
             "turnstile_site_key": os.environ.get("TURNSTILE_SITE_KEY", "")}
 
 
@@ -143,6 +144,7 @@ class SubmitIn(EstimateIn):
     diets: List[str] = Field([], max_length=10)
     allergies: str = Field("", max_length=500)
     providers: str = Field("", max_length=500)
+    partner_ids: List[str] = Field([], max_length=20)
     message: str = Field("", max_length=3000)
     contact: Contact
     consent: Literal[True]
@@ -172,13 +174,15 @@ async def form_submit(token: str, body: SubmitIn, request: Request):
     pk = await db.rs_packages.find_one({"org_id": oid, "id": body.package_id}, {"_id": 0}) if body.package_id else None
     allergies = [{"label": a.strip()[:160], "count": 1} for a in body.allergies.replace(";", ",").split(",") if a.strip()][:30]
     diets = [{"label": dict(rc.DIETS).get(d, d), "count": 1} for d in body.diets if d in rc.DIET_KEYS]
-    notes = "\n".join(filter(None, [f"Message : {body.message}" if body.message else "", f"Date alternative : {body.alt_date}" if body.alt_date else "",
+    picked = [p for p in await svc.public_partners(oid, est["id"]) if p["id"] in body.partner_ids] if body.partner_ids else []
+    notes = "\n".join(filter(None, [f"Message : {body.message}" if body.message else "",
+                                    "Prestataires partenaires choisis : " + ", ".join(p["name"] for p in picked) if picked else "", f"Date alternative : {body.alt_date}" if body.alt_date else "",
                                     f"Budget indiqué : {body.budget:g}" if body.budget else "", f"Prestataires souhaités : {body.providers}" if body.providers else "",
                                     "Aucun espace disponible ne correspond à la demande (vérifier les alternatives)." if not space_ids else ""]))
     block = RBlock(establishment_id=est["id"], space_ids=space_ids if want_option else [], layout=(pk or {}).get("layout") or body.layout, date=body.date, slot=body.slot,
                    event_type=body.event_type if body.event_type in rc.EVENT_TYPES else "Autre", package_id=body.package_id, covers_estimated=body.guests,
                    menus=[{"menu_id": body.menu_id}] if body.menu_id and not body.package_id else [], extras=[{"extra_id": b} for b in body.beverage_ids],
-                   diets=diets, allergies=allergies, notes=notes)
+                   diets=diets, allergies=allergies, notes=notes, partners=[{"partner_id": p["id"], "status": "choisi_client"} for p in picked])
     ev = await create_restaurant_event(ctx, NewEventIn(client=ClientIn(**body.contact.model_dump()), block=block, source="online_form"), booking_status="option")
     upd = {"restaurant.requested_space_ids": space_ids, "restaurant.online_option": want_option}
     await db.events.update_one({"org_id": oid, "id": ev["id"]}, {"$set": upd})

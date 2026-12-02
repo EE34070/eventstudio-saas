@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Loading } from "@/components/common";
 import { useMe } from "@/context/MeContext";
 import { BOOKING_LABEL, Check, L, Modal, NumIn, Pill, R, SLOT_LABEL, STATUS_LABEL, Sel, Txt, areaCls, btn, btnGhost, card, copy, download, money, num, send, tr, useRm, useRq } from "./core";
+import { EventPartners } from "./Partenaires";
 
 const TABS = [["infos", "Événement"], ["chiffrage", "Chiffrage & devis"], ["cuisine", "Cuisine & allergies"], ["preco", "Pré-commandes"], ["brigade", "Brigade"], ["client", "Client & relances"]];
 
@@ -59,7 +60,7 @@ function Actions({ d, onCancel }) {
   );
 }
 
-const toForm = (b) => ({ ...b, space_ids: b.space_ids || [], menus: b.menus || [], extras: b.extras || [], allergies: b.allergies || [], diets: b.diets || [], staff: b.staff || [] });
+const toForm = (b) => ({ ...b, partners: b.partners || [], space_ids: b.space_ids || [], menus: b.menus || [], extras: b.extras || [], allergies: b.allergies || [], diets: b.diets || [], staff: b.staff || [] });
 
 function BlockEditor({ d, meta, write }) {
   const [b, setB] = useState(toForm(d.block));
@@ -111,6 +112,9 @@ function BlockEditor({ d, meta, write }) {
           <L label="Heures tardives"><NumIn value={b.late_hours} onChange={(late_hours) => set({ late_hours })} /></L>
           <div className="flex items-end gap-4 sm:col-span-2"><Check label="Gâteau apporté par le client" checked={b.cake_brought} onChange={(cake_brought) => set({ cake_brought })} /><Check label="Vestiaire" checked={b.cloakroom} onChange={(cloakroom) => set({ cloakroom })} /></div>
         </div>
+      </div>
+      <div className={card}>
+        <EventPartners value={b.partners} onChange={(partners) => set({ partners })} establishmentId={b.establishment_id} write={write} />
       </div>
       <div className={card}>
         <L label="Notes"><textarea className={areaCls} value={b.notes} onChange={(e) => set({ notes: e.target.value })} /></L>

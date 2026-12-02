@@ -7,11 +7,11 @@ import { CUR, L, NumIn, Sel, Txt, areaCls, btn, btnGhost, card, fmtDay, money, p
 const T = {
   fr: { send: "Envoyer ma demande", sent: "Merci ! Votre demande est envoyée. Vous recevez un e-mail de confirmation.", from: "À partir de", ttc: "TTC", avail: "Espaces disponibles", none: "Aucun espace disponible à cette date pour ce nombre de personnes : envoyez quand même votre demande, nous vous proposerons une alternative.",
     closed: "L'établissement est fermé ce jour-là.", option: "Poser une option gratuite sur l'espace (après validation de votre e-mail)", date: "Date", alt: "Date alternative", slot: "Créneau", guests: "Nombre de personnes", type: "Type d'événement", budget: "Budget", pkg: "Formule", menu: "Menu",
-    bev: "Boissons", diets: "Régimes", allergies: "Allergies (séparées par des virgules)", providers: "Prestataires souhaités", message: "Message", first: "Prénom", last: "Nom", email: "E-mail", phone: "Téléphone", company: "Société", consent: "J'accepte que mes données soient utilisées pour traiter ma demande.", estimate: "Voir l'estimation",
+    bev: "Boissons", diets: "Régimes", allergies: "Allergies (séparées par des virgules)", providers: "Prestataires souhaités", partners: "Nos prestataires partenaires (cochez ceux qui vous intéressent)", other: "Autres prestataires que vous prévoyez", message: "Message", first: "Prénom", last: "Nom", email: "E-mail", phone: "Téléphone", company: "Société", consent: "J'accepte que mes données soient utilisées pour traiter ma demande.", estimate: "Voir l'estimation",
     slots: { midi: "Midi", soir: "Soir", journee: "Journée", brunch: "Brunch" }, error: "Lien invalide ou expiré.", optionPending: "Pour confirmer l'option, cliquez sur le lien reçu par e-mail." },
   en: { send: "Send my request", sent: "Thank you! Your request has been sent. A confirmation e-mail is on its way.", from: "From", ttc: "incl. tax", avail: "Available spaces", none: "No space is available on this date for this number of guests: send your request anyway and we will suggest an alternative.",
     closed: "The venue is closed on that day.", option: "Hold the space as a free option (after confirming your e-mail)", date: "Date", alt: "Alternative date", slot: "Time", guests: "Number of guests", type: "Type of event", budget: "Budget", pkg: "Package", menu: "Menu",
-    bev: "Drinks", diets: "Dietary needs", allergies: "Allergies (comma separated)", providers: "Suppliers you wish to bring", message: "Message", first: "First name", last: "Last name", email: "E-mail", phone: "Phone", company: "Company", consent: "I agree that my data is used to process my request.", estimate: "See the estimate",
+    bev: "Drinks", diets: "Dietary needs", allergies: "Allergies (comma separated)", providers: "Suppliers you wish to bring", partners: "Our partner suppliers (tick those you are interested in)", other: "Other suppliers you plan to bring", message: "Message", first: "First name", last: "Last name", email: "E-mail", phone: "Phone", company: "Company", consent: "I agree that my data is used to process my request.", estimate: "See the estimate",
     slots: { midi: "Lunch", soir: "Evening", journee: "Full day", brunch: "Brunch" }, error: "Invalid or expired link.", optionPending: "To confirm the option, click the link you received by e-mail." },
 };
 const err = (e) => e?.response?.data?.detail?.message || (typeof e?.response?.data?.detail === "string" ? e.response.data.detail : "Erreur");
@@ -45,7 +45,7 @@ export function FormPage() {
   const [cfg, setCfg] = useState(null);
   const [fail, setFail] = useState(false);
   const [lang, setLang] = useState(navigator.language?.startsWith("en") ? "en" : "fr");
-  const [f, setF] = useState({ date: "", alt_date: "", slot: "soir", guests: 20, event_type: "", package_id: "", menu_id: "", beverage_ids: [], diets: [], allergies: "", providers: "", message: "", budget: "", want_option: false,
+  const [f, setF] = useState({ date: "", alt_date: "", slot: "soir", guests: 20, event_type: "", package_id: "", menu_id: "", beverage_ids: [], diets: [], allergies: "", providers: "", partner_ids: [], message: "", budget: "", want_option: false,
     contact: { first_name: "", last_name: "", email: "", phone: "", company: "", language: "fr-FR" }, consent: false });
   const [est, setEst] = useState(null);
   const [done, setDone] = useState(null);
@@ -68,7 +68,7 @@ export function FormPage() {
   const submit = async (e) => {
     e.preventDefault(); setBusy(true); setMsg("");
     try {
-      const r = await ppost(`/form/${token}/submit`, { ...body(), event_type: f.event_type || "Autre", alt_date: f.alt_date, budget: f.budget ? Number(f.budget) : null, diets: f.diets, allergies: f.allergies, providers: f.providers, message: f.message,
+      const r = await ppost(`/form/${token}/submit`, { ...body(), event_type: f.event_type || "Autre", alt_date: f.alt_date, budget: f.budget ? Number(f.budget) : null, diets: f.diets, allergies: f.allergies, providers: f.providers, partner_ids: f.partner_ids, message: f.message,
         contact: { ...f.contact, language: lang === "en" ? "en-US" : "fr-FR" }, consent: f.consent, want_option: f.want_option, turnstile_token: ts });
       setDone(r);
     } catch (x) { setMsg(err(x)); } finally { setBusy(false); }
@@ -104,7 +104,19 @@ export function FormPage() {
         )}
         {has("diets") && <L label={t.diets}><div className="flex flex-wrap gap-2">{cfg.diets.map((d) => <label key={d.key} className="flex items-center gap-1.5 text-sm"><input type="checkbox" checked={f.diets.includes(d.key)} onChange={(e) => setF({ ...f, diets: e.target.checked ? [...f.diets, d.key] : f.diets.filter((x) => x !== d.key) })} />{d.label}</label>)}</div></L>}
         {has("allergies") && <L label={t.allergies}><Txt value={f.allergies} onChange={(v) => setF({ ...f, allergies: v })} /></L>}
-        {has("providers") && <L label={t.providers}><Txt value={f.providers} onChange={(v) => setF({ ...f, providers: v })} /></L>}
+        {cfg.partners?.length > 0 && (
+          <div>
+            <div className="mb-1.5 text-sm font-medium">{t.partners}</div>
+            <div className="space-y-2">{cfg.partners.map((p) => (
+              <label key={p.id} className="flex cursor-pointer gap-3 rounded-lg border border-border bg-white p-3 text-sm">
+                <input type="checkbox" className="mt-1" checked={f.partner_ids.includes(p.id)} onChange={(e) => setF({ ...f, partner_ids: e.target.checked ? [...f.partner_ids, p.id] : f.partner_ids.filter((x) => x !== p.id) })} />
+                <span><span className="font-medium">{p.name}</span>{p.categories?.length > 0 && <span className="text-muted-foreground"> — {p.categories.join(", ")}</span>}
+                  {tr(p.description, lang) && <span className="mt-0.5 block text-muted-foreground">{tr(p.description, lang)}</span>}</span>
+              </label>
+            ))}</div>
+          </div>
+        )}
+        {has("providers") && <L label={cfg.partners?.length ? t.other : t.providers}><Txt value={f.providers} onChange={(v) => setF({ ...f, providers: v })} /></L>}
         {has("message") && <L label={t.message}><textarea className={areaCls} value={f.message} onChange={(e) => setF({ ...f, message: e.target.value })} /></L>}
         <div className="grid gap-3 sm:grid-cols-2">
           <L label={`${t.first} *`}><Txt required value={f.contact.first_name} onChange={(v) => C("first_name", v)} /></L>
