@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import axios from "axios";
@@ -61,6 +62,11 @@ export function NumIn({ value, onChange, ...p }) {
 }
 
 export function Sel({ value, onChange, options, empty, ...p }) {
+  // Sans choix « vide », le navigateur affiche la 1re option : on l'enregistre vraiment (sinon champ envoyé vide).
+  const first = options.length ? (Array.isArray(options[0]) ? options[0][0] : options[0]) : undefined;
+  useEffect(() => {
+    if (empty === undefined && (value === "" || value == null) && first !== undefined) onChange(first);
+  }, [empty, value, first]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <select className={inputCls} value={value ?? ""} onChange={(e) => onChange(e.target.value)} {...p}>
       {empty !== undefined && <option value="">{empty}</option>}
