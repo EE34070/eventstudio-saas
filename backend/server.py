@@ -172,6 +172,20 @@ if PROD and prod_problems():
 app = FastAPI(title=os.environ.get("APP_NAME", "EventStudio"), **({"docs_url": None, "redoc_url": None, "openapi_url": None} if PROD else {}))
 
 
+from pydantic import ValidationError as _PydanticValidationError  # noqa: E402
+
+
+@app.exception_handler(_PydanticValidationError)
+async def invalid_body(request, exc):
+    """Corps validé à la main (Model(**json)) : 422 lisible au lieu d'une erreur 500."""
+    from starlette.responses import JSONResponse
+    msgs = []
+    for e in exc.errors():
+        field = ".".join(str(x) for x in e.get("loc", ()))
+        msgs.append(f"{field} : champ obligatoire" if e.get("type") in ("string_too_short", "missing") else f"{field} : {e.get('msg')}")
+    return JSONResponse({"detail": " ; ".join(msgs) or "Données invalides"}, status_code=422)
+
+
 @app.exception_handler(Exception)
 async def unhandled(request, exc):
     import uuid
