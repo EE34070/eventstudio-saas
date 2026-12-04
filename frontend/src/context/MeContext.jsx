@@ -33,7 +33,9 @@ export function MeProvider({ children }) {
 
   const can = useCallback((p) => !!me?.perms?.includes(p), [me]);
   const modules = me?.org?.modules || [];
-  return <MeContext.Provider value={{ me, error, reload, can, modules, org: me?.org }}>{children}</MeContext.Provider>;
+  /** Option effective de la société (console plateforme) ; absente = disponible. */
+  const feature = useCallback((k) => me?.features?.[k] !== false, [me]);
+  return <MeContext.Provider value={{ me, error, reload, can, modules, feature, org: me?.org }}>{children}</MeContext.Provider>;
 }
 
 export const useMe = () => useContext(MeContext);

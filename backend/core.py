@@ -122,8 +122,8 @@ PERMS = {
 
 async def profile_of(member: dict) -> dict | None:
     """Profil d'accès du membre ; None tant que les profils ne sont pas activés pour sa société (droits du rôle historique)."""
-    if not member.get("org_id") or member.get("role") not in ROLES:
-        return None
+    if not member.get("org_id") or member.get("role") not in ROLES or member.get("support"):
+        return None  # accès support de l'éditeur : droits administrateur, jamais le profil de sa propre société
     pid = member.get("access_profile_id")
     if not pid:
         p = await db.access_profiles.find_one({"org_id": member["org_id"], "is_system": True, "base_role": member["role"]}, {"_id": 0})
@@ -234,8 +234,9 @@ async def current_member(user: dict = Depends(require_user)) -> dict:
     if member is None:
         await _first_sign_in(uid)
         member = await db.users.find_one({"user_id": uid}, {"_id": 0})
-    if member.get("org_id"):
-        tenants.pin_org(member["org_id"])  # toute la requête utilise la base de SA société
+    support = member.get("platform_role") == "admin" and member.get("support_org_id") and await db.orgs.find_one({"id": member["support_org_id"]}, {"_id": 1})
+    if support or member.get("org_id"):
+        tenants.pin_org(member["support_org_id"] if support else member["org_id"])  # toute la requête utilise la base de SA société (ou celle de l'accès support)
     if member.get("env") != ENV:
         await db.users.update_one({"user_id": uid}, {"$set": {"env": ENV}})
     rev = member.get("sessions_revoked_at")
@@ -248,10 +249,13 @@ async def current_member(user: dict = Depends(require_user)) -> dict:
         member["status"] = "active"
         await db.users.update_one({"user_id": uid}, {"$set": {"status": "active", "last_login_at": now}})
     elif (member.get("last_login_at") or "")[:15] != now[:15]:
-        if (member.get("last_login_at") or "")[:10] != now[:10] and member.get("org_id"):
+        if (member.get("last_login_at") or "")[:10] != now[:10] and member.get("org_id") and not support:
             await audit(member["org_id"], member, "login", member.get("email", ""))
         await db.users.update_one({"user_id": uid}, {"$set": {"last_login_at": now}})
     member["role"] = effective_role(member.get("role")) if member.get("org_id") else None
+    if support:  # console plateforme : l'éditeur travaille dans une société cliente (accès journalisé à l'entrée)
+        member = {**member, "home_org_id": member.get("org_id"), "org_id": member["support_org_id"], "role": "admin",
+                  "team_id": None, "access_profile_id": None, "permission_overrides": [], "support": True}
     return member
 
 
@@ -413,7 +417,9 @@ def needs_2fa(member: dict, prof: dict | None, exempt: bool) -> bool:
 async def _enforce_plan(request: Request, org_id: str, method: str) -> None:
     """Offre SaaS : rubrique incluse et abonnement actif (plans.py)."""
     import plans
-    org = await db.orgs.find_one({"id": org_id}, {"_id": 0, "subscription": 1}) or {}
+    org = await db.orgs.find_one({"id": org_id}, {"_id": 0, "subscription": 1, "section_overrides": 1, "platform_status": 1}) or {}
+    if org.get("platform_status") == "suspended" and not getattr(request.state, "support", False):
+        raise HTTPException(403, "Espace suspendu : contactez l'éditeur du logiciel.")
     route = request.scope.get("route")
     section, _ = ag.classify(request.method, route.path if route else request.url.path, request.query_params.get("format") or "")
     plans.enforce(org, section, method)
@@ -429,6 +435,7 @@ def need(perm: str | None = None):
         if member.get("status") in ("suspended", "deleted", "disabled"):
             raise HTTPException(403, "Accès suspendu")
         role = member["role"]
+        request.state.support = bool(member.get("support"))
         request.state.no_cost = True
         prof = await profile_of(member)
         if portal and role not in PORTAL_ROLES:
